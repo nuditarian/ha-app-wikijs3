@@ -1,7 +1,7 @@
 # https://contributors.home-assistant.io/apps/reference/configuration/
 name: Wiki.js 3
 # Tracks the upstream Wiki.js release this app wraps (see BUILD_FROM in the Dockerfile).
-version: "3.10.2"
+version: "3.10.2.1"
 slug: wikijs3
 description: Wiki.js 3, the next generation open source wiki, on an external PostgreSQL database
 url: "https://github.com/nuditarian/ha-app-wikijs3/tree/main/wikijs3"

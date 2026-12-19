@@ -88,6 +88,14 @@ what is wrong to the log, in lines starting with `[wikijs3]`:
   password) does not match the one stored in PostgreSQL. The app never
   changes the password of an existing user; change it in PostgreSQL with
   `ALTER USER wikijs WITH PASSWORD '...';`.
+- **refused the connection: no pg_hba.conf entry ...**: the server's
+  `pg_hba.conf` does not let that user connect from Home Assistant. The
+  message names the address, user and database; add a matching `host` line
+  (for example `host all web_admin 172.30.32.0/23 scram-sha-256` for apps on
+  the Home Assistant network), then reload PostgreSQL. If the line says
+  `no encryption` and the server only allows SSL, turn on **Use SSL**.
+- **has no user ...**: the admin or database user name does not exist in
+  PostgreSQL. A pgAdmin login is not a PostgreSQL user.
 - **Database ... does not exist**: create it, or fill in the admin user and
   password so the app creates it.
 - **needs PostgreSQL 17 or later**: upgrade the database server or use

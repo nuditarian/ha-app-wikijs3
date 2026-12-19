@@ -1,4 +1,12 @@
 <!-- https://contributors.home-assistant.io/apps/guides/presentation/#changelog -->
+## 3.10.2.1
+
+- A refused database connection now shows PostgreSQL's own reason (host,
+  user, database, SSL) and tells a missing user apart from a pg_hba.conf
+  refusal.
+- Database setup no longer requires the admin user to be allowed into the
+  `postgres` database: `template1` and the Wiki.js database are tried too.
+
 ## 3.10.2
 
 - Initial release, wrapping the official Wiki.js 3.10.2 image.

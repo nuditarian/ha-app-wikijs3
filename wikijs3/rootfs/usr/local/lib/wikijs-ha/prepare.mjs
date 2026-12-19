@@ -45,12 +45,21 @@ function explain(err, user, database) {
     ETIMEDOUT: `The connection to ${where()} timed out. Check the host, the port and any firewall in between.`,
     EHOSTUNREACH: `The host at ${where()} cannot be reached from Home Assistant.`,
     '28P01': `PostgreSQL rejected the password for user "${user}".`,
-    '28000': `PostgreSQL refused user "${user}" for database "${database}". Its pg_hba.conf has no rule allowing this connection${o.db_ssl ? '' : ', or it only allows SSL connections (try "Use SSL")'}.`,
     '3D000': `Database "${database}" does not exist on ${where()}. Create it (see the Documentation tab), or fill in "Database admin user" and "Database admin password" and the app creates it for you.`,
     '57P03': `PostgreSQL at ${where()} is still starting up.`,
     '53300': `PostgreSQL at ${where()} has no free connections left (max_connections).`
   }[err.code]
   if (hint) return hint
+  if (err.code === '28000') {
+    if (/role .* does not exist/i.test(err.message)) {
+      return `PostgreSQL at ${where()} has no user "${user}" (${err.message}). Check the user name; it must be a PostgreSQL role, not a pgAdmin login.`
+    }
+    return (
+      `PostgreSQL at ${where()} refused the connection: ${err.message}. ` +
+      `Add a line to the server's pg_hba.conf allowing user "${user}" to connect to database "${database}" from that address` +
+      `${/no encryption/i.test(err.message) ? ', or turn on "Use SSL" if the server only allows SSL connections' : ''}, then reload PostgreSQL.`
+    )
+  }
   if (/does not support SSL/i.test(err.message)) {
     return `"Use SSL" is on, but the server at ${where()} does not accept SSL connections. Turn "Use SSL" off.`
   }
@@ -94,7 +103,7 @@ async function connect(user, password, database) {
         await new Promise((resolve) => setTimeout(resolve, 3000))
         continue
       }
-      throw new Explained(explain(err, user, database))
+      throw new Explained(explain(err, user, database), { cause: err })
     }
   }
 }
@@ -111,9 +120,31 @@ async function checkVersion(client) {
   return rows[0].version
 }
 
+// The admin connection only needs some database to log in to. `postgres` is
+// the usual one, but a server's pg_hba.conf may not let the admin user into
+// it, so the other likely candidates are tried before giving up on the first
+// refusal.
+async function connectAdmin() {
+  const candidates = [...new Set(['postgres', 'template1', o.db_name])]
+  let first
+  for (const database of candidates) {
+    try {
+      return await connect(o.db_admin_user, o.db_admin_password ?? '', database)
+    } catch (err) {
+      first ??= err
+      // Only "not allowed into / no such database" is worth another database.
+      if (!(err.cause?.code === '28000' || err.cause?.code === '3D000') ||
+          /role .* does not exist/i.test(err.cause?.message ?? '')) {
+        throw err
+      }
+    }
+  }
+  throw first
+}
+
 // Creates the Wiki.js role and database when they are missing.
 async function provision() {
-  const admin = await connect(o.db_admin_user, o.db_admin_password ?? '', 'postgres')
+  const admin = await connectAdmin()
   try {
     await checkVersion(admin)
     const id = (name) => admin.escapeIdentifier(name)
