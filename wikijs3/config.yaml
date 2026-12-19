@@ -10,14 +10,11 @@ arch:
   - amd64
 # The upstream image already runs tini as its entrypoint.
 init: false
-startup: application
-boot: auto
 ports:
   3000/tcp: 3000
 ports_description:
   3000/tcp: Wiki.js web interface
 webui: "http://[HOST]:[PORT:3000]/"
-watchdog: "tcp://[HOST]:[PORT:3000]"
 # db_host and db_pass have no default, so the Supervisor asks for them before the app starts.
 options:
   db_port: 5432

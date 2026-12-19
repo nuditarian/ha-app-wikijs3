@@ -15,6 +15,12 @@ COPY rootfs /
 ENV CONFIG_FILE=/data/wiki/config.yml \
     DB_PASS_FILE=/data/wiki/db_pass
 
+# Lets the Supervisor restart Wiki.js if it stops answering. Generous start
+# period: the first start runs the database migrations, and the start script
+# may wait up to 90 seconds for a database app that is still starting.
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5m --retries=3 \
+    CMD curl -fsS -o /dev/null http://127.0.0.1:3000/ || exit 1
+
 # Keep the upstream ENTRYPOINT (tini); replace only the command.
 CMD ["/usr/local/bin/wikijs-ha-start"]
 
