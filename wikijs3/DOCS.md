@@ -28,6 +28,47 @@ You can also use your Home Assistant's address (for example
 `homeassistant.local`) if the database app publishes port 5432 on its
 **Network** settings.
 
+### Allowing the connections (pg_hba.conf)
+
+PostgreSQL only accepts connections that a line in its `pg_hba.conf` allows.
+Database apps usually allow every user with a password already, so you may
+not need this. If the app log says `no pg_hba.conf entry`, add lines like
+these, replacing the placeholders:
+
+```
+# TYPE  DATABASE                       USER            ADDRESS          METHOD
+host    <wiki_db>                      <wiki_user>     <client_address> scram-sha-256
+host    postgres,template1,<wiki_db>   <admin_user>    <client_address> scram-sha-256
+```
+
+- `<wiki_db>` and `<wiki_user>`: the **Database name** and **Database
+  user** options (`wiki` and `wikijs` by default). Wiki.js always needs
+  this line.
+- `<admin_user>`: the **Database admin user** option. Only needed while
+  the app creates the database; remove it afterwards if you like. The app
+  logs in to `postgres`, or `template1` or `<wiki_db>` if that is refused.
+- `<client_address>`: where the connection comes **from**, not the
+  PostgreSQL server's address:
+  - PostgreSQL runs as a Home Assistant app: `172.30.32.0/23`, the internal
+    network all apps share. Use the range: an app's own IP changes when it
+    restarts.
+  - PostgreSQL runs on another machine: your Home Assistant machine's IP,
+    for example `192.168.1.50/32`.
+
+  The address in the error message (`no pg_hba.conf entry for host
+  "..."`) is exactly the one PostgreSQL saw.
+- `METHOD`: use the same as your other lines; keep `md5` if the server
+  still uses it.
+
+Each line takes one address (one IP, or one range in CIDR notation); the
+database and user columns take comma-separated lists. PostgreSQL uses the
+first line that matches, so put these above any `reject` line. Then reload
+the configuration as a superuser:
+
+```sql
+SELECT pg_reload_conf();
+```
+
 ## Installation
 
 1. Add this repository to the app store.
@@ -49,8 +90,10 @@ You can also use your Home Assistant's address (for example
      CREATE DATABASE wiki OWNER wikijs;
      ```
 
-5. Start the app and check the log for `HTTP Server: [ RUNNING ]`.
-6. Click **Open web UI** (port 3000) and finish the Wiki.js setup in your
+5. If your PostgreSQL server restricts connections, allow them first: see
+   [Allowing the connections](#allowing-the-connections-pg_hbaconf).
+6. Start the app and check the log for `HTTP Server: [ RUNNING ]`.
+7. Click **Open web UI** (port 3000) and finish the Wiki.js setup in your
    browser.
 
 Wiki.js creates its schema and tables itself on the first start.
@@ -89,11 +132,12 @@ what is wrong to the log, in lines starting with `[wikijs3]`:
   changes the password of an existing user; change it in PostgreSQL with
   `ALTER USER wikijs WITH PASSWORD '...';`.
 - **refused the connection: no pg_hba.conf entry ...**: the server's
-  `pg_hba.conf` does not let that user connect from Home Assistant. The
-  message names the address, user and database; add a matching `host` line
-  (for example `host all web_admin 172.30.32.0/23 scram-sha-256` for apps on
-  the Home Assistant network), then reload PostgreSQL. If the line says
-  `no encryption` and the server only allows SSL, turn on **Use SSL**.
+  `pg_hba.conf` does not let that user connect to that database from Home
+  Assistant. The message names the address, user and database; add a
+  matching line as in
+  [Allowing the connections](#allowing-the-connections-pg_hbaconf). If it
+  says `no encryption` and the server only allows SSL, turn on **Use SSL**
+  instead.
 - **has no user ...**: the admin or database user name does not exist in
   PostgreSQL. A pgAdmin login is not a PostgreSQL user.
 - **Database ... does not exist**: create it, or fill in the admin user and

@@ -6,6 +6,8 @@
   refusal.
 - Database setup no longer requires the admin user to be allowed into the
   `postgres` database: `template1` and the Wiki.js database are tried too.
+- Documentation: which `pg_hba.conf` lines the app needs and which client
+  address to use.
 
 ## 3.10.2
 
