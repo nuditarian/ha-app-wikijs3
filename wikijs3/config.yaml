@@ -1,0 +1,40 @@
+# https://contributors.home-assistant.io/apps/reference/configuration/
+name: Wiki.js 3
+# Tracks the upstream Wiki.js release this app wraps (see BUILD_FROM in the Dockerfile).
+version: "3.10.2"
+slug: wikijs3
+description: Wiki.js 3, the next generation open source wiki, on an external PostgreSQL database
+url: "https://github.com/nuditarian/ha-app-wikijs3/tree/main/wikijs3"
+arch:
+  - aarch64
+  - amd64
+# The upstream image already runs tini as its entrypoint.
+init: false
+startup: application
+boot: auto
+ports:
+  3000/tcp: 3000
+ports_description:
+  3000/tcp: Wiki.js web interface
+webui: "http://[HOST]:[PORT:3000]/"
+watchdog: "tcp://[HOST]:[PORT:3000]"
+# db_host and db_pass have no default, so the Supervisor asks for them before the app starts.
+options:
+  db_port: 5432
+  db_name: wiki
+  db_user: wikijs
+  db_schema: wiki
+  db_ssl: false
+  log_level: info
+  offline: false
+schema:
+  db_host: str
+  db_port: port
+  db_name: str
+  db_user: str
+  db_pass: password
+  db_schema: str
+  db_ssl: bool
+  log_level: list(error|warn|info|debug)
+  offline: bool
+image: "ghcr.io/nuditarian/app-wikijs3"

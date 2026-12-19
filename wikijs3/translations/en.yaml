@@ -1,0 +1,30 @@
+configuration:
+  db_host:
+    name: Database host
+    description: Hostname or IP address of the PostgreSQL server (PostgreSQL 17 or later).
+  db_port:
+    name: Database port
+    description: Port of the PostgreSQL server.
+  db_name:
+    name: Database name
+    description: Name of the database Wiki.js uses. It must already exist.
+  db_user:
+    name: Database user
+    description: PostgreSQL user that owns, or can create tables in, the database.
+  db_pass:
+    name: Database password
+    description: Password of the database user.
+  db_schema:
+    name: Database schema
+    description: PostgreSQL schema Wiki.js keeps its tables in. Created if missing.
+  db_ssl:
+    name: Use SSL
+    description: Connect to PostgreSQL over SSL.
+  log_level:
+    name: Log level
+    description: How much Wiki.js writes to the app log.
+  offline:
+    name: Offline mode
+    description: Stop Wiki.js from contacting upstream services for icons, locales and update checks.
+network:
+  3000/tcp: Wiki.js web interface
