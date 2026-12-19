@@ -2,10 +2,9 @@
 # ==============================================================================
 # Start Wiki.js 3 from the Home Assistant app options.
 #
-# Writes /data/wiki/config.yml from /data/options.json (JSON is valid YAML, so
-# Node, which the upstream image already has, can write it without extra
-# packages), keeps the database password in a separate file that Wiki.js reads
-# through DB_PASS_FILE, and starts Wiki.js as the image's `node` user.
+# prepare.mjs optionally creates the database, checks that Wiki.js can use it,
+# and writes /data/wiki/config.yml plus the password file Wiki.js reads through
+# DB_PASS_FILE. Wiki.js then starts as the image's `node` user.
 # ==============================================================================
 set -euo pipefail
 
@@ -14,45 +13,8 @@ readonly WIKI_DATA=/data/wiki
 
 mkdir -p "${WIKI_DATA}"
 
-node --input-type=module - "${OPTIONS}" "${CONFIG_FILE}" "${DB_PASS_FILE}" "${WIKI_DATA}" <<'JS'
-import { readFileSync, writeFileSync } from 'node:fs'
-
-const [optionsPath, configPath, passPath, dataPath] = process.argv.slice(2)
-const o = JSON.parse(readFileSync(optionsPath, 'utf8'))
-
-for (const key of ['db_host', 'db_pass']) {
-  if (!o[key]) {
-    console.error(`[wikijs3] The "${key}" option is not set. Fill it in on the app's Configuration tab.`)
-    process.exit(1)
-  }
-}
-
-const config = {
-  port: 3000,
-  bindIP: '0.0.0.0',
-  db: {
-    host: o.db_host,
-    port: o.db_port,
-    user: o.db_user,
-    // Read by Wiki.js from DB_PASS_FILE instead, so no character in it is ever
-    // taken for config syntax.
-    pass: '',
-    db: o.db_name,
-    schema: o.db_schema,
-    ssl: o.db_ssl,
-    sslOptions: { auto: true }
-  },
-  logLevel: o.log_level,
-  logFormat: 'default',
-  offline: o.offline,
-  dataPath,
-  scheduler: { workers: 'auto' }
-}
-
-writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n', { mode: 0o600 })
-writeFileSync(passPath, o.db_pass, { mode: 0o600 })
-console.info(`[wikijs3] Using PostgreSQL at ${o.db_host}:${o.db_port}, database "${o.db_name}", schema "${o.db_schema}".`)
-JS
+node /usr/local/lib/wikijs-ha/prepare.mjs \
+  "${OPTIONS}" "${CONFIG_FILE}" "${DB_PASS_FILE}" "${WIKI_DATA}"
 
 chown -R node:node "${WIKI_DATA}"
 

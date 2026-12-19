@@ -9,43 +9,91 @@ Wiki.js configuration file.
 Wiki.js 3 keeps everything (pages, users, settings, uploads) in
 **PostgreSQL 17 or later**. This app does not include a database: point it at
 one you already run, either another Home Assistant app or a server elsewhere
-on your network.
+on your network. Home Assistant apps that provide one include:
 
-Create an empty database and a user that owns it, for example:
+- **TimescaleDB** (expaso), PostgreSQL 18 from version 6.
+  Superuser `postgres`, password from its `postgres_password` option
+  (`homeassistant` if never set).
+- **Postgres 17** (alexbelgium). Superuser `postgres`, password from its
+  `POSTGRES_PASSWORD` option. Its hostname is `db21ed7f-postgres-latest`.
 
-```sql
-CREATE USER wikijs WITH PASSWORD 'change-me';
-CREATE DATABASE wiki OWNER wikijs;
-```
+### Finding the hostname of a database app
 
-Wiki.js creates its schema and tables on the first start.
+Apps reach each other by hostname. Open the database app's page in Home
+Assistant: the browser address ends with its slug, for example
+`.../db21ed7f_postgres_latest/info`. The hostname is that slug with
+underscores changed to hyphens: `db21ed7f-postgres-latest`.
+
+You can also use your Home Assistant's address (for example
+`homeassistant.local`) if the database app publishes port 5432 on its
+**Network** settings.
 
 ## Installation
 
 1. Add this repository to the app store.
 2. Install the **Wiki.js 3** app.
-3. On the **Configuration** tab, fill in at least **Database host** and
-   **Database password**.
-4. Start the app and check the log for `HTTP Server: [ RUNNING ]`.
-5. Click **Open web UI** (port 3000) and finish the Wiki.js setup in your
+3. On the **Configuration** tab, fill in **Database host** and choose a
+   **Database password** for Wiki.js.
+4. Let the app create the database (easiest), or create it yourself:
+   - **Automatically:** also fill in **Database admin user** and **Database
+     admin password** with the database app's superuser, usually `postgres`.
+     On start the app creates the user and database named in the options if
+     they are missing. It never changes or deletes anything that already
+     exists. Once the log says `Database is ready`, you can clear both admin
+     fields.
+   - **By hand:** run this as the superuser (in pgAdmin or `psql`), with the
+     same password as in the app options:
+
+     ```sql
+     CREATE USER wikijs WITH PASSWORD 'change-me';
+     CREATE DATABASE wiki OWNER wikijs;
+     ```
+
+5. Start the app and check the log for `HTTP Server: [ RUNNING ]`.
+6. Click **Open web UI** (port 3000) and finish the Wiki.js setup in your
    browser.
+
+Wiki.js creates its schema and tables itself on the first start.
 
 ## Configuration
 
-| Option      | Default  | Description                                                   |
-| ----------- | -------- | ------------------------------------------------------------- |
-| `db_host`   | required | Hostname or IP address of the PostgreSQL server.              |
-| `db_port`   | `5432`   | Port of the PostgreSQL server.                                |
-| `db_name`   | `wiki`   | Database Wiki.js uses. It must already exist.                 |
-| `db_user`   | `wikijs` | Database user.                                                |
-| `db_pass`   | required | Password of the database user.                                |
-| `db_schema` | `wiki`   | Schema Wiki.js keeps its tables in. Created if missing.       |
-| `db_ssl`    | `false`  | Connect to PostgreSQL over SSL.                               |
-| `log_level` | `info`   | `error`, `warn`, `info` or `debug`.                           |
-| `offline`   | `false`  | Make no requests to upstream services (icons, locales, updates). |
+| Option              | Default  | Description                                                      |
+| ------------------- | -------- | ---------------------------------------------------------------- |
+| `db_host`           | required | Hostname or IP address of the PostgreSQL server.                 |
+| `db_port`           | `5432`   | Port of the PostgreSQL server.                                   |
+| `db_name`           | `wiki`   | Database Wiki.js uses.                                           |
+| `db_user`           | `wikijs` | Database user Wiki.js connects as. It should own the database.   |
+| `db_pass`           | required | Password of the database user.                                   |
+| `db_admin_user`     | empty    | Optional. Superuser (or role with CREATEROLE and CREATEDB) used to create the user and database when they are missing. |
+| `db_admin_password` | empty    | Optional. Password of the admin user.                            |
+| `db_schema`         | `wiki`   | Schema Wiki.js keeps its tables in. Created if missing.          |
+| `db_ssl`            | `false`  | Connect to PostgreSQL over SSL. The certificate must be trusted. |
+| `log_level`         | `info`   | `error`, `warn`, `info` or `debug`.                              |
+| `offline`           | `false`  | Make no requests to upstream services (icons, locales, updates). |
 
 Everything else (site URL, authentication, storage targets, mail and so on)
 is set in the Wiki.js administration area.
+
+## Troubleshooting
+
+Before Wiki.js starts, the app checks the database connection and writes
+what is wrong to the log, in lines starting with `[wikijs3]`:
+
+- **Waiting up to 90s for PostgreSQL**: the database is not reachable yet,
+  normal while Home Assistant is still starting its apps. If it gives up,
+  check the host, the port and that the database app is running.
+- **The host ... could not be found**: wrong **Database host**; see
+  [Finding the hostname of a database app](#finding-the-hostname-of-a-database-app).
+- **PostgreSQL rejected the password**: **Database password** (or the admin
+  password) does not match the one stored in PostgreSQL. The app never
+  changes the password of an existing user; change it in PostgreSQL with
+  `ALTER USER wikijs WITH PASSWORD '...';`.
+- **Database ... does not exist**: create it, or fill in the admin user and
+  password so the app creates it.
+- **needs PostgreSQL 17 or later**: upgrade the database server or use
+  another one.
+- **cannot create tables / cannot create schema**: the Wiki.js user does not
+  own the database or schema; the log shows the SQL that fixes it.
 
 ## Data and backups
 

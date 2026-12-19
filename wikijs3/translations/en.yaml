@@ -7,13 +7,23 @@ configuration:
     description: Port of the PostgreSQL server.
   db_name:
     name: Database name
-    description: Name of the database Wiki.js uses. It must already exist.
+    description: Name of the database Wiki.js uses.
   db_user:
     name: Database user
-    description: PostgreSQL user that owns, or can create tables in, the database.
+    description: PostgreSQL user Wiki.js connects as. It should own the database.
   db_pass:
     name: Database password
     description: Password of the database user.
+  db_admin_user:
+    name: Database admin user (optional)
+    description: >-
+      A PostgreSQL superuser, or a role with CREATEROLE and CREATEDB, such as
+      "postgres". When set, the app creates the database user and database
+      above if they are missing; nothing that exists is changed. Clear it once
+      the database is created.
+  db_admin_password:
+    name: Database admin password (optional)
+    description: Password of the database admin user.
   db_schema:
     name: Database schema
     description: PostgreSQL schema Wiki.js keeps its tables in. Created if missing.
